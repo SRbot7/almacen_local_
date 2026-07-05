@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Almacen SHP1</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="topbar">
+      <div class="topbar-inner">
+        <strong>Almacen SHP1</strong>
+        <span>Modulo de Inventario</span>
+      </div>
+    </div>
+
+    <header class="hero">
+      <div class="hero-badge">INVENTARIO OPERATIVO</div>
+      <h1>Almacen SHP1</h1>
+      <p>Inventario, movimientos y control operativo en una sola vista.</p>
+    </header>
+
+    <main class="layout">
+      <section class="card">
+        <h2>Nuevo producto</h2>
+        <form id="productForm" enctype="multipart/form-data">
+          <input type="hidden" id="editProductId" value="" />
+          <div class="grid two">
+            <label>Codigo
+              <div class="inline-control">
+                <input id="codigoInput" name="codigo" required />
+                <button type="button" id="suggestCodeBtn" class="btn-secondary btn-inline">Sugerir</button>
+              </div>
+            </label>
+            <label>Nombre<input name="nombre" required /></label>
+            <label>Categoria
+              <select name="categoria" id="categoriaSelect" required>
+                <option value="">Selecciona categoria</option>
+                <option value="Refaccion">Refaccion</option>
+                <option value="Consumible">Consumible</option>
+                <option value="EPP">EPP</option>
+                <option value="Herramienta">Herramienta</option>
+                <option value="Limpieza">Limpieza</option>
+                <option value="Lubricante">Lubricante</option>
+                <option value="Electrico">Electrico</option>
+                <option value="Neumatico">Neumatico</option>
+              </select>
+            </label>
+            <label>Area
+              <select name="area" id="areaSelect" required>
+                <option value="">Selecciona area</option>
+                <option value="MTTO">MTTO</option>
+                <option value="LIMPIEZA">LIMPIEZA</option>
+                <option value="ALMACEN">ALMACEN</option>
+                <option value="OPERACIONES">OPERACIONES</option>
+                <option value="SEGURIDAD">SEGURIDAD</option>
+              </select>
+            </label>
+            <label>Unidad
+              <select name="unidad" required>
+                <option value="">Selecciona unidad</option>
+                <option value="pz">pz</option>
+                <option value="caja">caja</option>
+                <option value="cubeta">cubeta</option>
+                <option value="galon">galon</option>
+                <option value="kg">kg</option>
+                <option value="bulto 25 kg">Bulto 25 kg</option>
+                <option value="bulto 50 kg">Bulto 50 kg</option>
+                <option value="metros">metros</option>
+              </select>
+            </label>
+            <label>Ubicacion
+              <select name="ubicacion" id="ubicacionSelect" required>
+                <option value="">Selecciona area primero</option>
+              </select>
+            </label>
+            <label>Stock actual<input type="number" step="0.01" name="stockActual" value="0" /></label>
+            <label>Stock minimo<input type="number" step="0.01" name="stockMinimo" value="0" /></label>
+            <label>Stock deseado<input type="number" step="0.01" name="stockDeseado" value="0" /></label>
+            <label class="full">Imagen<input type="file" name="imagen" accept="image/*" /></label>
+          </div>
+          <div class="actions-row">
+            <button type="submit" class="btn-primary" id="productSubmitBtn">Guardar producto</button>
+            <button type="button" class="btn-secondary hidden" id="cancelEditBtn">Cancelar edicion</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Movimientos</h2>
+        <div id="movementTabHeader" class="tab-header" role="tablist" aria-label="Movimientos y factura">
+          <button type="button" class="tab-btn active" data-tab="movimientoPanel">Movimiento manual</button>
+          <button type="button" class="tab-btn" data-tab="facturaPanel">Entrada por factura (lote)</button>
+        </div>
+
+        <div id="movimientoPanel" class="tab-panel">
+          <form id="movementForm">
+            <div class="grid two">
+              <label>Producto
+                <select name="productoId" id="productoId" required></select>
+              </label>
+              <label>Tipo
+                <select name="tipo" id="tipo" required>
+                  <option value="entrada">entrada</option>
+                  <option value="salida">salida</option>
+                  <option value="ajuste">ajuste</option>
+                </select>
+              </label>
+              <label id="cantidadWrap">Cantidad<input type="number" step="0.01" name="cantidad" value="1" /></label>
+              <label id="stockNuevoWrap" class="hidden">Stock nuevo<input type="number" step="0.01" name="stockNuevo" value="0" /></label>
+              <label>Motivo<input name="motivo" /></label>
+              <label>Referencia<input name="referencia" /></label>
+            </div>
+            <button type="submit" class="btn-primary">Registrar movimiento</button>
+          </form>
+        </div>
+
+        <div id="facturaPanel" class="tab-panel hidden">
+          <form id="ocrForm" enctype="multipart/form-data">
+            <div class="grid two">
+              <label class="full">Imagen de factura (OCR)
+                <input type="file" id="invoiceImage" name="factura" accept="image/*" required />
+              </label>
+            </div>
+            <button type="submit" class="btn-secondary">Analizar factura con OCR</button>
+          </form>
+          <div id="ocrResult" class="result-box hidden"></div>
+
+          <form id="invoiceForm">
+            <div class="grid two">
+              <label>Referencia factura
+                <input name="referencia" placeholder="Ej. A-688725" required />
+              </label>
+              <label>Proveedor
+                <input name="proveedor" placeholder="Ej. Ferretodo" />
+              </label>
+              <label class="full">Lineas de captura
+                <textarea
+                  id="invoiceLines"
+                  name="lineas"
+                  rows="8"
+                  placeholder="Usa una linea por producto en formato: CODIGO_O_DESCRIPCION|CANTIDAD&#10;Ejemplo: MTTO-EL-003|2&#10;Ejemplo: NAVAJA CUTTER|4"
+                  required
+                ></textarea>
+              </label>
+            </div>
+            <button type="submit" class="btn-primary">Aplicar entrada por factura</button>
+          </form>
+          <div id="invoiceResult" class="result-box hidden"></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Productos</h2>
+        <div id="productsTabHeader" class="tab-header" role="tablist" aria-label="Vistas de productos">
+          <button type="button" class="tab-btn product-tab-btn active" data-product-tab="productoBusquedaPanel">Busqueda</button>
+          <button type="button" class="tab-btn product-tab-btn" data-product-tab="productoListaPanel">Lista con filtros</button>
+          <button type="button" class="tab-btn product-tab-btn" data-product-tab="productoRequisicionPanel">Requisicion</button>
+        </div>
+
+        <div id="productoBusquedaPanel" class="product-panel">
+          <div class="grid two">
+            <label class="full">Selecciona producto
+              <select id="productSearchSelect">
+                <option value="">Selecciona un producto</option>
+              </select>
+            </label>
+          </div>
+          <div id="productSearchCard" class="result-box hidden"></div>
+        </div>
+
+        <div id="productoListaPanel" class="product-panel hidden">
+          <div class="filter-bar">
+            <input id="productFilterText" placeholder="Buscar por codigo o nombre" />
+            <select id="productFilterArea">
+              <option value="">Todas las areas</option>
+              <option value="MTTO">MTTO</option>
+              <option value="LIMPIEZA">LIMPIEZA</option>
+              <option value="ALMACEN">ALMACEN</option>
+              <option value="OPERACIONES">OPERACIONES</option>
+              <option value="SEGURIDAD">SEGURIDAD</option>
+            </select>
+            <select id="productFilterCategory">
+              <option value="">Todas las categorias</option>
+              <option value="Refaccion">Refaccion</option>
+              <option value="Consumible">Consumible</option>
+              <option value="EPP">EPP</option>
+              <option value="Herramienta">Herramienta</option>
+              <option value="Limpieza">Limpieza</option>
+              <option value="Lubricante">Lubricante</option>
+              <option value="Electrico">Electrico</option>
+              <option value="Neumatico">Neumatico</option>
+            </select>
+            <select id="productFilterStock">
+              <option value="">Todo stock</option>
+              <option value="bajo">Stock bajo</option>
+              <option value="sin">Sin stock</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Codigo</th>
+                  <th>Nombre</th>
+                  <th>Stock</th>
+                  <th>Min</th>
+                  <th>Imagen</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="productsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="productoRequisicionPanel" class="product-panel hidden">
+          <div class="req-controls">
+            <label>Factor sobre minimo
+              <input id="reqCoverageFactor" type="number" min="1" step="0.25" value="2" />
+            </label>
+            <button type="button" class="btn-secondary" id="reqRefreshBtn">Recalcular</button>
+            <button type="button" class="btn-secondary" id="reqPrintBtn">Imprimir</button>
+            <button type="button" class="btn-secondary" id="reqPdfBtn">Generar PDF</button>
+            <button type="button" class="btn-secondary" id="reqWhatsappBtn">Texto WhatsApp</button>
+          </div>
+          <div id="reqSummary" class="result-box hidden"></div>
+
+          <div class="req-grid">
+            <div class="subcard">
+              <h3>Requisicion MTTO</h3>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Codigo</th>
+                      <th>Producto</th>
+                      <th>Actual</th>
+                      <th>Min</th>
+                      <th>Objetivo</th>
+                      <th>Solicitar</th>
+                    </tr>
+                  </thead>
+                  <tbody id="reqMttoBody"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="subcard">
+              <h3>Requisicion LIMPIEZA</h3>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Codigo</th>
+                      <th>Producto</th>
+                      <th>Actual</th>
+                      <th>Min</th>
+                      <th>Objetivo</th>
+                      <th>Solicitar</th>
+                    </tr>
+                  </thead>
+                  <tbody id="reqLimpiezaBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Ultimos movimientos</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Producto</th>
+                <th>Tipo</th>
+                <th>Cantidad</th>
+                <th>Anterior</th>
+                <th>Nuevo</th>
+              </tr>
+            </thead>
+            <tbody id="movementsBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <div id="toast" class="toast"></div>
+    <script src="app.js"></script>
+  </body>
+</html>
